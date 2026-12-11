@@ -13,9 +13,9 @@
       </div>
       <div class="card-p__body">
         <h3 class="card-p__title">{{ product.title }}</h3>
+        <p v-if="flavorText" class="card-p__flavor">{{ flavorText }}</p>
         <p class="card-p__meta">
-          <span class="card-p__cat">{{ categoryName }}</span>
-          <span v-if="product.unit">/ {{ product.unit }}</span>
+          {{ product.unit ? categoryName + '・' + product.unit : categoryName }}
         </p>
         <p class="card-p__price">
           <span class="ft-price">
@@ -46,6 +46,7 @@
 
 <script>
 import { categoryLabel } from '@/methods/categories'
+import { getFlavor } from '@/methods/flavor'
 
 export default {
   name: 'ProductCard',
@@ -55,6 +56,10 @@ export default {
   },
   emits: ['add'],
   computed: {
+    flavorText() {
+      const flavor = getFlavor(this.product)
+      return flavor ? flavor.tags.slice(0, 2).join('・') : ''
+    },
     discount() {
       const { price, origin_price: origin } = this.product
       if (!origin || !price || origin <= price) return 0
@@ -70,6 +75,7 @@ export default {
 <style scoped lang="scss">
 .card-p {
   position: relative;
+  min-width: 0;
   height: 100%;
   background: #fff;
   border: 1px solid transparent;
@@ -96,6 +102,10 @@ export default {
   height: 100%;
   color: inherit;
   text-decoration: none;
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
 }
 
 .card-p__img {
@@ -133,19 +143,21 @@ export default {
   overflow: hidden;
   min-height: 2.8em;
   margin: 0 0 var(--ft-space-1);
-  font-size: 0.875rem;
-  font-weight: 400;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.4;
 }
+.card-p__flavor,
 .card-p__meta {
   margin: 0 0 var(--ft-space-2);
   color: var(--ft-muted);
   font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.card-p__cat {
-  padding: 0 4px;
-  border: 1px solid var(--ft-green);
-  border-radius: 2px;
+.card-p__flavor {
+  margin-bottom: var(--ft-space-1);
   color: var(--ft-green);
 }
 .card-p__price {
@@ -170,8 +182,8 @@ export default {
   bottom: var(--ft-space-2);
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--ft-green);
   border-radius: 50%;
   background: #fff;

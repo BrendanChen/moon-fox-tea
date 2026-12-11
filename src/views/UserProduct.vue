@@ -70,6 +70,9 @@
             <span v-if="discount > 0" class="tag">特價</span>
             {{ product.title }}
           </h1>
+          <ul v-if="flavor" class="flavor-tags list-unstyled">
+            <li v-for="(tag, index) in flavor.tags" :key="index">{{ tag }}</li>
+          </ul>
 
           <div class="price-box">
             <span v-if="discount > 0" class="ft-price-origin"
@@ -138,13 +141,65 @@
 
       <!-- 商品詳情 -->
       <section class="ft-panel desc" aria-labelledby="desc-title">
-        <h2 id="desc-title" class="desc__title">商品詳情</h2>
+        <h2 id="desc-title" class="ft-section-title mb-3">商品詳情</h2>
+        <div
+          v-if="flavorProfile.length || brewItems.length"
+          class="flavor-details"
+        >
+          <section
+            v-if="flavorProfile.length"
+            class="flavor-details__section"
+            aria-labelledby="profile-title"
+          >
+            <h3 id="profile-title">風味</h3>
+            <dl class="profile">
+              <div
+                v-for="item in flavorProfile"
+                :key="item.label"
+                class="profile__row"
+              >
+                <dt>{{ item.label }}</dt>
+                <dd>
+                  <span class="profile__track" aria-hidden="true">
+                    <span :style="{ width: item.score * 20 + '%' }"></span>
+                  </span>
+                  <span class="profile__score">{{ item.score }} / 5</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section
+            v-if="brewItems.length"
+            class="flavor-details__section"
+            aria-labelledby="brew-title"
+          >
+            <h3 id="brew-title">沖泡建議</h3>
+            <dl class="brew">
+              <div
+                v-for="item in brewItems"
+                :key="item.label"
+                class="brew__item"
+              >
+                <dt>
+                  <i class="bi" :class="item.icon" aria-hidden="true"></i>
+                  {{ item.label }}
+                </dt>
+                <dd>{{ item.value }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
         <p v-if="product.description" class="desc__text">
           {{ product.description }}
         </p>
-        <p v-if="product.content" class="desc__text">{{ product.content }}</p>
+        <p v-if="visibleContent" class="desc__text">{{ visibleContent }}</p>
         <p
-          v-if="!product.description && !product.content"
+          v-if="
+            !product.description &&
+            !visibleContent &&
+            !flavorProfile.length &&
+            !brewItems.length
+          "
           class="text-secondary"
         >
           賣家尚未提供商品說明。
@@ -191,6 +246,7 @@ import emitter from '@/methods/emitter'
 import { categoryLabel } from '@/methods/categories'
 import { apiUrl } from '@/methods/api'
 import { addToCart } from '@/methods/cartActions'
+import { getFlavor } from '@/methods/flavor'
 
 export default {
   components: { QtyStepper },
@@ -205,6 +261,63 @@ export default {
     }
   },
   computed: {
+    flavor() {
+      return getFlavor(this.product)
+    },
+    flavorProfile() {
+      if (!this.flavor?.profile) return []
+      const { aroma, sweet, roast, body } = this.flavor.profile
+      return [
+        { label: '香氣', score: aroma },
+        { label: '甜度', score: sweet },
+        { label: '焙火', score: roast },
+        { label: '濃郁', score: body },
+      ]
+    },
+    brewItems() {
+      if (!this.flavor?.brew) return []
+      const { grams, ml, temp, seconds, infusions } = this.flavor.brew
+      const hours = Math.floor(seconds / 3600)
+      const minutes = Math.floor(seconds / 60) % 60
+      const remainder = seconds % 60
+      const time = [
+        hours && `${hours} 小時`,
+        minutes && `${minutes} 分鐘`,
+        remainder && `${remainder} 秒`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+
+      const items = [
+        { label: '茶葉', icon: 'bi-flower1', value: `${grams}g` },
+        { label: '水量', icon: 'bi-droplet', value: `${ml}ml` },
+        {
+          label: '水溫',
+          icon: 'bi-thermometer',
+          value: temp == null ? '冷泡' : `${temp}°C`,
+        },
+        { label: '時間', icon: 'bi-hourglass-split', value: time },
+      ]
+      if (infusions > 1) {
+        items.push({
+          label: '可回沖',
+          icon: 'bi-arrow-repeat',
+          value: `${infusions} 次`,
+        })
+      }
+      return items
+    },
+    visibleContent() {
+      const { content } = this.product
+      if (!content || !this.flavor?.brew) return content
+
+      // 有沖泡卡片時，保留商品內容中的其他說明。
+      return content
+        .split(/\r?\n/)
+        .filter((line) => !/^\s*(沖泡建議|冷泡方式|煮奶茶方式)/.test(line))
+        .join('\n')
+        .trim()
+    },
     images() {
       const extra = Array.isArray(this.product.imagesUrl)
         ? this.product.imagesUrl
@@ -354,6 +467,24 @@ export default {
   font-weight: 500;
   line-height: 1.4;
 }
+.info__title:has(+ .flavor-tags) {
+  margin-bottom: var(--ft-space-2);
+}
+.flavor-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-2);
+  margin: 0 0 var(--ft-space-4);
+
+  li {
+    padding: var(--ft-space-1) var(--ft-space-3);
+    border-radius: 999px;
+    background: var(--ft-green-soft);
+    color: var(--ft-green-dark);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+}
 .tag {
   display: inline-block;
   margin-right: var(--ft-space-1);
@@ -400,7 +531,7 @@ export default {
     display: grid;
     grid-template-columns: 72px 1fr;
     align-items: center;
-    padding: var(--ft-space-3) 0;
+    padding: var(--ft-space-1) 0;
   }
   dt {
     color: var(--ft-muted);
@@ -449,15 +580,97 @@ export default {
     padding: var(--ft-space-5);
   }
 }
-.desc__title {
-  margin: 0 0 var(--ft-space-4);
-  padding: var(--ft-space-3);
-  background: var(--ft-page);
-  font-size: 1rem;
-}
 .desc__text {
   max-width: 70ch;
   white-space: pre-line;
+}
+
+.flavor-details {
+  display: grid;
+  gap: var(--ft-space-4);
+  margin-bottom: var(--ft-space-4);
+
+  @media (min-width: 992px) {
+    &:has(> :nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+.flavor-details__section {
+  padding: var(--ft-space-4);
+  border: 1px solid var(--ft-line);
+  border-radius: var(--ft-radius);
+
+  h3 {
+    margin-bottom: var(--ft-space-3);
+    font-size: 1rem;
+  }
+
+  dl,
+  dd {
+    margin: 0;
+  }
+}
+.profile,
+.brew {
+  display: grid;
+  gap: var(--ft-space-2);
+  font-size: 0.875rem;
+}
+.profile__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ft-space-3);
+
+  dd {
+    display: flex;
+    align-items: center;
+    gap: var(--ft-space-2);
+  }
+}
+.profile__track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ft-green-soft);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ft-green);
+  }
+}
+.profile__score {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.brew {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (min-width: 360px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 992px) {
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  }
+}
+.brew__item {
+  padding: var(--ft-space-2);
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-page);
+  overflow-wrap: anywhere;
+
+  dt {
+    color: var(--ft-green-dark);
+    font-weight: 500;
+  }
+
+  dd {
+    font-weight: 600;
+  }
 }
 
 // ---- 手機底部按鈕列 ----

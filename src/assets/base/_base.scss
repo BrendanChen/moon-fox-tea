@@ -36,7 +36,7 @@
 
 @include media-breakpoint-up(lg) {
   :root {
-    --ft-header-h: 140px;
+    --ft-header-h: 112px;
   }
 }
 
@@ -145,8 +145,8 @@ img {
   background: #fff;
 
   button {
-    width: 40px;
-    min-height: 40px;
+    width: 44px;
+    min-height: 44px;
     border: 0;
     background: transparent;
     color: var(--ft-ink);

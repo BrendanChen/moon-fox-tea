@@ -24,7 +24,7 @@
     </div>
 
     <!-- 空的 -->
-    <div v-else-if="!carts.length" class="ft-panel ft-state">
+    <div v-else-if="!carts.length" class="ft-panel ft-state cart-page__empty">
       <i class="bi bi-cart-x" aria-hidden="true"></i>
       <p>購物車還是空的</p>
       <router-link to="/products" class="btn btn-primary px-5"
@@ -284,6 +284,20 @@ export default {
 <style scoped lang="scss">
 .cart-page {
   padding-top: var(--ft-space-4);
+}
+
+.cart-page__empty {
+  padding-block: 48px;
+  margin-bottom: var(--ft-space-5);
+
+  .btn {
+    min-height: 44px;
+  }
+}
+
+:global(.shop-main:has(.cart-page__empty)) {
+  min-height: 0;
+  display: flow-root;
 }
 
 $cols: 80px 1fr 130px 150px 130px 90px;

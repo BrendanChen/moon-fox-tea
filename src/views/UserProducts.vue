@@ -281,6 +281,7 @@ export default {
     display: flex;
     justify-content: space-between;
     width: 100%;
+    min-height: 44px;
     padding: var(--ft-space-2) var(--ft-space-2) var(--ft-space-2)
       var(--ft-space-4);
     border: 0;
@@ -328,7 +329,7 @@ export default {
 }
 .chip {
   flex: 0 0 auto;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--ft-space-4);
   border: 1px solid var(--ft-line);
   border-radius: 999px;
@@ -356,7 +357,7 @@ export default {
   font-size: 0.875rem;
 }
 .sortbar__label {
-  color: var(--ft-muted);
+  color: var(--ft-ink);
 }
 .sortbar__opts {
   display: flex;
@@ -365,7 +366,7 @@ export default {
 
   button {
     flex: 1;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 var(--ft-space-3);
     border: 0;
     border-radius: var(--ft-radius-sm);
@@ -392,14 +393,14 @@ export default {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--ft-space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ft-space-3);
 
   @media (min-width: 768px) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   @media (min-width: 1200px) {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 </style>
