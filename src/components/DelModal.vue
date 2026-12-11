@@ -1,42 +1,36 @@
 <template>
   <div
-    class="modal fade"
-    id="delModal"
-    tabindex="-1"
-    role="dialog"
-    aria-labelledby="exampleModalLabel"
-    aria-hidden="true"
     ref="modal"
+    class="modal fade"
+    tabindex="-1"
+    aria-labelledby="delModalLabel"
+    aria-hidden="true"
   >
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content border-0">
-        <div class="modal-header bg-danger text-white">
-          <h5 class="modal-title">
-            <span>刪除 {{ item.title }}</span>
-          </h5>
+        <div class="modal-body text-center p-4">
+          <i
+            class="bi bi-exclamation-triangle-fill text-danger fs-1"
+            aria-hidden="true"
+          ></i>
+          <h2 id="delModalLabel" class="h5 mt-2">確定要刪除{{ kind }}？</h2>
+          <p class="mb-0">
+            <strong class="text-danger">{{ item.title || item.id }}</strong>
+            <br />
+            <span class="text-secondary small">刪除後將無法恢復</span>
+          </p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
           <button
             type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          是否刪除
-          <strong class="text-danger">{{ item.title }}</strong>
-          (刪除後將無法恢復)。
-        </div>
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-secondary px-4"
             data-bs-dismiss="modal"
           >
             取消
           </button>
           <button
             type="button"
-            class="btn btn-danger"
+            class="btn btn-danger px-4"
             @click="$emit('del-item')"
           >
             確認刪除
@@ -51,8 +45,10 @@ import modalMixin from '@/mixins/modalMixin'
 
 export default {
   props: {
-    item: {},
+    item: { type: Object, default: () => ({}) },
+    kind: { type: String, default: '' }, // 例如「產品」「訂單」「優惠券」
   },
+  emits: ['del-item'],
   data() {
     return {
       modal: '',

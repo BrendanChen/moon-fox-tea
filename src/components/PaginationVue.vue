@@ -1,38 +1,42 @@
 <template>
-  <nav
-    v-if="pages && pages.total_pages && pages.current_page > 0"
-    aria-label="Page navigation example"
-  >
-    <ul class="pagination justify-content-center">
-      <li class="page-item">
-        <a
+  <nav v-if="pages && pages.total_pages > 1" aria-label="分頁">
+    <ul class="pagination justify-content-center my-4">
+      <li class="page-item" :class="{ disabled: !pages.has_pre }">
+        <button
+          type="button"
           class="page-link"
-          href="#"
-          aria-label="Previous"
-          @click.prevent="updatePage(pages.current_page - 1)"
+          aria-label="上一頁"
+          :disabled="!pages.has_pre"
+          @click="updatePage(pages.current_page - 1)"
         >
-          <span aria-hidden="true">&laquo;</span>
-        </a>
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
       </li>
       <li
-        class="page-item"
         v-for="page in pages.total_pages"
         :key="page"
+        class="page-item"
         :class="{ active: page === pages.current_page }"
       >
-        <a class="page-link" href="#" @click.prevent="updatePage(page)">
-          {{ page }}
-        </a>
-      </li>
-      <li class="page-item">
-        <a
+        <button
+          type="button"
           class="page-link"
-          href="#"
-          aria-label="Next"
-          @click.prevent="updatePage(pages.current_page + 1)"
+          :aria-current="page === pages.current_page ? 'page' : null"
+          @click="updatePage(page)"
         >
-          <span aria-hidden="true">&raquo;</span>
-        </a>
+          {{ page }}
+        </button>
+      </li>
+      <li class="page-item" :class="{ disabled: !pages.has_next }">
+        <button
+          type="button"
+          class="page-link"
+          aria-label="下一頁"
+          :disabled="!pages.has_next"
+          @click="updatePage(pages.current_page + 1)"
+        >
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
       </li>
     </ul>
   </nav>
@@ -40,11 +44,13 @@
 
 <script>
 // :pages="{ 頁碼資訊 }"
-// @emitPages="更新頁面事件"
+// @emit-pages="更新頁面事件"
 export default {
   props: ['pages'],
+  emits: ['emit-pages'],
   methods: {
     updatePage(page) {
+      if (page < 1 || page > this.pages.total_pages) return
       this.$emit('emit-pages', page)
     },
   },

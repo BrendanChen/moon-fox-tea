@@ -1,90 +1,504 @@
 <template>
-  <div class="single-product">
-    <div class="item">
-      <img :src="product.imageUrl" alt="商品圖片" />
+  <div class="ft-container product-page">
+    <nav aria-label="麵包屑" class="crumbs">
+      <router-link to="/">首頁</router-link>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      <router-link to="/products">所有商品</router-link>
+      <template v-if="product.category">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <router-link
+          :to="{ path: '/products', query: { category: product.category } }"
+          >{{ categoryName }}</router-link
+        >
+      </template>
+    </nav>
+
+    <!-- 載入中 -->
+    <div v-if="status === 'loading'" class="ft-panel detail" aria-busy="true">
+      <div class="ft-skeleton gallery__main"></div>
+      <div>
+        <div class="ft-skeleton mb-3" style="height: 28px; width: 80%"></div>
+        <div class="ft-skeleton mb-3" style="height: 72px"></div>
+        <div class="ft-skeleton" style="height: 120px"></div>
+      </div>
+      <span class="visually-hidden">商品載入中</span>
     </div>
-    <div class="item">
-      <h1>{{ product.title }}</h1>
-      <span>重量: {{ product.unit }}</span>
-      <h1 class="product-origin_price">${{ product.origin_price }}</h1>
-      <p>
-        {{ product.description }}
-      </p>
-      <ShoppingAmount></ShoppingAmount>
-      <button
-        class="addBtn"
-        @click="addCart(product.id)"
-        :disabled="this.status.loadingItem === product.id"
+
+    <!-- 找不到 / 錯誤 -->
+    <div v-else-if="status === 'error'" class="ft-panel ft-state">
+      <i class="bi bi-emoji-frown" aria-hidden="true"></i>
+      <p>找不到這個商品，可能已經下架了。</p>
+      <router-link to="/products" class="btn btn-primary"
+        >回到商品列表</router-link
       >
-        <SpinnerVue v-if="status.loadingItem === product.id" :size="'sm'" />
-        加入購物車
-      </button>
     </div>
+
+    <template v-else>
+      <section class="ft-panel detail" aria-labelledby="product-title">
+        <!-- 圖片 -->
+        <div class="gallery">
+          <img
+            class="gallery__main"
+            :src="activeImage"
+            :alt="product.title"
+            width="600"
+            height="600"
+          />
+          <div
+            v-if="images.length > 1"
+            class="gallery__thumbs"
+            role="group"
+            aria-label="商品圖片"
+          >
+            <button
+              v-for="(img, i) in images"
+              :key="img + i"
+              type="button"
+              :class="{ active: img === activeImage }"
+              :aria-label="`第 ${i + 1} 張圖片`"
+              :aria-pressed="img === activeImage"
+              @click="activeImage = img"
+            >
+              <img :src="img" alt="" loading="lazy" width="80" height="80" />
+            </button>
+          </div>
+        </div>
+
+        <!-- 資訊與購買 -->
+        <div class="info">
+          <h1 id="product-title" class="info__title">
+            <span v-if="discount > 0" class="tag">特價</span>
+            {{ product.title }}
+          </h1>
+
+          <div class="price-box">
+            <span v-if="discount > 0" class="ft-price-origin"
+              >${{ $filters.currency(product.origin_price) }}</span
+            >
+            <span class="ft-price price-box__now">
+              <small>NT$</small>{{ $filters.currency(product.price) }}
+            </span>
+            <span v-if="discount > 0" class="price-box__off"
+              >{{ discount }}% OFF</span
+            >
+          </div>
+
+          <dl class="specs">
+            <div>
+              <dt>分類</dt>
+              <dd>{{ categoryName }}</dd>
+            </div>
+            <div v-if="product.unit">
+              <dt>規格</dt>
+              <dd>
+                <span class="unit-chip">{{ product.unit }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>運送</dt>
+              <dd class="text-secondary">
+                <i class="bi bi-truck" aria-hidden="true"></i> 宅配到府
+              </dd>
+            </div>
+            <div>
+              <dt id="qty-label">數量</dt>
+              <dd>
+                <QtyStepper v-model="qty" :disabled="inCart" label="購買數量" />
+                <span v-if="inCart" class="in-cart-note">已在購物車中</span>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="actions d-none d-lg-flex">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-lg act act--cart"
+              :disabled="adding"
+              @click="addCart"
+            >
+              <span
+                v-if="adding"
+                class="spinner-border spinner-border-sm"
+                aria-hidden="true"
+              ></span>
+              <i v-else class="bi bi-cart-plus" aria-hidden="true"></i>
+              加入購物車
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-lg act"
+              :disabled="adding"
+              @click="buyNow"
+            >
+              直接購買
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 商品詳情 -->
+      <section class="ft-panel desc" aria-labelledby="desc-title">
+        <h2 id="desc-title" class="desc__title">商品詳情</h2>
+        <p v-if="product.description" class="desc__text">
+          {{ product.description }}
+        </p>
+        <p v-if="product.content" class="desc__text">{{ product.content }}</p>
+        <p
+          v-if="!product.description && !product.content"
+          class="text-secondary"
+        >
+          賣家尚未提供商品說明。
+        </p>
+      </section>
+
+      <!-- 手機：底部固定按鈕列 -->
+      <div class="buybar d-lg-none">
+        <router-link to="/cart" class="buybar__icon" aria-label="前往購物車">
+          <i class="bi bi-cart3" aria-hidden="true"></i>
+          <span>購物車</span>
+        </router-link>
+        <button
+          type="button"
+          class="buybar__cart"
+          :disabled="adding"
+          @click="addCart"
+        >
+          <span
+            v-if="adding"
+            class="spinner-border spinner-border-sm"
+            aria-hidden="true"
+          ></span>
+          <i v-else class="bi bi-cart-plus" aria-hidden="true"></i>
+          加入購物車
+        </button>
+        <button
+          type="button"
+          class="buybar__buy"
+          :disabled="adding"
+          @click="buyNow"
+        >
+          直接購買
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script>
-import ShoppingAmount from '@/components/ShoppingAmount.vue'
-import SpinnerVue from '@/components/SpinnerVue.vue'
+import QtyStepper from '@/components/shop/QtyStepper.vue'
 import cartHelper from '@/methods/cartHelper'
+import emitter from '@/methods/emitter'
+import { categoryLabel } from '@/methods/categories'
+import { apiUrl } from '@/methods/api'
+import { addToCart } from '@/methods/cartActions'
 
 export default {
+  components: { QtyStepper },
   data() {
     return {
       product: {},
-      status: {
-        cartItemIds: cartHelper.getCartItemIds(),
-        loadingItem: '', // 對應品項id
-      },
+      status: 'loading', // loading | done | error
+      activeImage: '',
+      qty: 1,
+      adding: false,
+      inCart: false,
     }
   },
-  components: {
-    ShoppingAmount,
-    SpinnerVue,
+  computed: {
+    images() {
+      const extra = Array.isArray(this.product.imagesUrl)
+        ? this.product.imagesUrl
+        : []
+      return [this.product.imageUrl, ...extra].filter(Boolean)
+    },
+    discount() {
+      const { price, origin_price: origin } = this.product
+      if (!origin || !price || origin <= price) return 0
+      return Math.round((1 - price / origin) * 100)
+    },
+    categoryName() {
+      return categoryLabel(this.product.category)
+    },
   },
-  methods: {
-    addCart(id) {
-      // ✅ 若此商品已經加入過購物車，就跳出提示
-      if (cartHelper.isInCart(id)) {
-        alert('此商品已加入購物車')
-        return
-      }
-
-      const url = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/cart`
-      this.status.loadingItem = id
-      console.log('loadingItem', this.status.loadingItem)
-      const cart = {
-        product_id: id,
-        qty: 1,
-      }
-      this.$http.post(url, { data: cart }).then((res) => {
-        this.status.loadingItem = ''
-
-        if (res.data.success) {
-          console.log('loadingItem', this.status.loadingItem)
-          cartHelper.addCartItem(id)
-        } else {
-          alert('加入購物車失敗')
-        }
-      })
+  watch: {
+    // 從一個商品頁連到另一個商品頁時重新載入
+    '$route.params.id'(id) {
+      if (id) this.getProduct()
     },
   },
   created() {
-    console.log('商品 ID:', this.$route.params.id)
-    const productId = this.$route.params.id
-    const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/product/${productId}`
-    this.$http.get(api).then((res) => {
-      if (res.data.success) {
-        console.log(res.data)
-        this.product = res.data.product
-      }
-    })
+    this.getProduct()
   },
   mounted() {
-    document.body.classList.add('product-page')
+    emitter.on('cartUpdated', this.syncInCart)
+    emitter.on('cartDelete', this.syncInCart)
   },
   beforeUnmount() {
-    document.body.classList.remove('product-page')
+    emitter.off('cartUpdated', this.syncInCart)
+    emitter.off('cartDelete', this.syncInCart)
+  },
+  methods: {
+    getProduct() {
+      const productId = this.$route.params.id
+      this.status = 'loading'
+      this.qty = 1
+      this.syncInCart()
+      this.$http
+        .get(apiUrl(`product/${productId}`))
+        .then((res) => {
+          if (!res.data.success) throw new Error('not found')
+          this.product = res.data.product
+          this.activeImage = this.product.imageUrl
+          this.status = 'done'
+          document.title = `${this.product.title}｜FOX TEA`
+        })
+        .catch(() => {
+          this.status = 'error'
+        })
+    },
+    syncInCart() {
+      this.inCart = cartHelper.isInCart(this.$route.params.id)
+    },
+    addCart() {
+      this.adding = true
+      return addToCart(this.product.id, this.qty).finally(() => {
+        this.adding = false
+      })
+    },
+    buyNow() {
+      // 已經在購物車就直接過去；否則先加入再前往
+      if (cartHelper.isInCart(this.product.id)) {
+        this.$router.push('/cart')
+        return
+      }
+      this.addCart().then((ok) => {
+        if (ok) this.$router.push('/cart')
+      })
+    },
   },
 }
 </script>
+
+<style scoped lang="scss">
+.product-page {
+  padding-top: var(--ft-space-3);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2);
+  margin-bottom: var(--ft-space-3);
+  color: var(--ft-muted);
+  font-size: 0.8125rem;
+
+  .bi {
+    font-size: 0.625rem;
+  }
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ft-space-4);
+  margin-bottom: var(--ft-space-4);
+  padding: var(--ft-space-3);
+
+  @media (min-width: 992px) {
+    grid-template-columns: 450px minmax(0, 1fr);
+    gap: var(--ft-space-6);
+    padding: var(--ft-space-5);
+  }
+}
+
+// ---- 圖片 ----
+.gallery__main {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-page);
+}
+.gallery__thumbs {
+  display: flex;
+  gap: var(--ft-space-2);
+  margin-top: var(--ft-space-2);
+  overflow-x: auto;
+
+  button {
+    flex: 0 0 72px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: var(--ft-radius-sm);
+    background: none;
+    overflow: hidden;
+
+    &.active {
+      border-color: var(--ft-green);
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+}
+
+// ---- 資訊 ----
+.info__title {
+  margin-bottom: var(--ft-space-4);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.tag {
+  display: inline-block;
+  margin-right: var(--ft-space-1);
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--ft-red);
+  color: #fff;
+  font-size: 0.75rem;
+  vertical-align: 0.2em;
+}
+
+.price-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-3);
+  margin-bottom: var(--ft-space-4);
+  padding: var(--ft-space-4);
+  background: var(--ft-page);
+  border-radius: var(--ft-radius-sm);
+}
+.price-box__now {
+  font-size: 1.875rem;
+  line-height: 1;
+
+  small {
+    font-size: 1rem;
+    margin-right: 2px;
+  }
+}
+.price-box__off {
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--ft-red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.specs {
+  margin: 0 0 var(--ft-space-5);
+
+  > div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    align-items: center;
+    padding: var(--ft-space-3) 0;
+  }
+  dt {
+    color: var(--ft-muted);
+    font-weight: 400;
+    font-size: 0.875rem;
+  }
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ft-space-3);
+    margin: 0;
+  }
+}
+.unit-chip {
+  padding: var(--ft-space-1) var(--ft-space-3);
+  border: 1px solid var(--ft-green);
+  border-radius: var(--ft-radius-sm);
+  color: var(--ft-green);
+  font-size: 0.875rem;
+}
+.in-cart-note {
+  color: var(--ft-muted);
+  font-size: 0.8125rem;
+}
+
+.actions {
+  gap: var(--ft-space-3);
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ft-space-2);
+  min-width: 180px;
+}
+.act--cart {
+  background: var(--ft-green-soft);
+}
+
+// ---- 詳情 ----
+.desc {
+  padding: var(--ft-space-4);
+
+  @media (min-width: 992px) {
+    padding: var(--ft-space-5);
+  }
+}
+.desc__title {
+  margin: 0 0 var(--ft-space-4);
+  padding: var(--ft-space-3);
+  background: var(--ft-page);
+  font-size: 1rem;
+}
+.desc__text {
+  max-width: 70ch;
+  white-space: pre-line;
+}
+
+// ---- 手機底部按鈕列 ----
+.buybar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 1030;
+  display: grid;
+  grid-template-columns: 64px 1fr 1fr;
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  border-top: 1px solid var(--ft-line);
+
+  button,
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ft-space-1);
+    border: 0;
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+}
+.buybar__icon {
+  flex-direction: column;
+  color: var(--ft-green);
+  font-size: 0.6875rem !important;
+
+  .bi {
+    font-size: 1.25rem;
+  }
+}
+.buybar__cart {
+  background: var(--ft-green-soft);
+  color: var(--ft-green);
+}
+.buybar__buy {
+  background: var(--ft-green);
+  color: #fff;
+  font-weight: 700;
+}
+</style>

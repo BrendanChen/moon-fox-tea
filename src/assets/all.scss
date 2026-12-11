@@ -1,19 +1,6 @@
-// Required
+// 載入順序：Bootstrap 函式 → 我們的變數覆寫 → 完整 Bootstrap → 全站共用樣式
 @import '~bootstrap/scss/functions';
 @import './helpers/variables';
-@import '~bootstrap/scss/mixins';
-
-@import './helpers/fonts'; // ✅ 加在這裡，代表全站字體設定
-@import './layout/nav';
-@import './layout/banner';
-@import './pages/product';
-@import './components/spinner';
-@import './pages/cart';
-@import './pages/order';
 @import '~bootstrap/scss/bootstrap';
 
-// #87A9BC
-// #EAC8CA
-// #0C1618
-// #F4D35E
-// #BA2D0B
+@import './base/base';

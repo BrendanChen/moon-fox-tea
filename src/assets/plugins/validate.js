@@ -13,7 +13,7 @@ export default {
     })
 
     // 載入繁體中文語系
-    loadLocaleFromURL('/zh_TW.json')
+    loadLocaleFromURL(`${process.env.BASE_URL}zh_TW.json`)
 
     // 全域設定
     configure({

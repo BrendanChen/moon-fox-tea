@@ -26,7 +26,6 @@ const addCartItem = (id) => {
     emitter.emit('cartUpdated', id)
     return true
   } else {
-    console.log('id重複加入', id)
     return false
   }
 }

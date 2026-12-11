@@ -1,0 +1,206 @@
+// 全站共用：CSS 變數、基本排版、焦點樣式。
+// 元件的 scoped style 讀不到 SCSS 變數，所以把設計規則轉成 CSS 變數給它們用。
+
+:root {
+  --ft-green: #{$ft-green};
+  --ft-green-dark: #{$ft-green-dark};
+  --ft-green-soft: #{$ft-green-soft};
+  --ft-red: #{$ft-red};
+  --ft-red-soft: #{$ft-red-soft};
+  --ft-gold: #{$ft-gold};
+  --ft-ink: #{$ft-ink};
+  --ft-muted: #{$ft-muted};
+  --ft-line: #{$ft-line};
+  --ft-page: #{$ft-page};
+  --ft-surface: #fff;
+
+  // 間距：4 的倍數
+  --ft-space-1: 0.25rem;
+  --ft-space-2: 0.5rem;
+  --ft-space-3: 0.75rem;
+  --ft-space-4: 1rem;
+  --ft-space-5: 1.5rem;
+  --ft-space-6: 2rem;
+  --ft-space-7: 3rem;
+
+  --ft-radius: #{$border-radius};
+  --ft-radius-sm: #{$border-radius-sm};
+  --ft-radius-lg: #{$border-radius-lg};
+  --ft-shadow-sm: #{$box-shadow-sm};
+  --ft-shadow: #{$box-shadow};
+
+  --ft-header-h: 64px; // 前台頂部列高度（手機）
+  --ft-tabbar-h: 56px; // 手機底部分頁列高度
+  --ft-container: 1200px;
+}
+
+@include media-breakpoint-up(lg) {
+  :root {
+    --ft-header-h: 140px;
+  }
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img {
+  max-width: 100%;
+  height: auto; // 讓 width/height 屬性只用來預留空間，實際比例交給 CSS
+}
+
+// 鍵盤操作時一定看得到焦點
+:focus-visible {
+  outline: 3px solid rgba($ft-green, 0.45);
+  outline-offset: 2px;
+}
+
+// 價格
+.ft-price {
+  color: var(--ft-red);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ft-price-origin {
+  color: var(--ft-muted);
+  text-decoration: line-through;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+
+// 白色區塊
+.ft-panel {
+  background: var(--ft-surface);
+  border-radius: var(--ft-radius);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.ft-container {
+  width: 100%;
+  max-width: var(--ft-container);
+  margin-inline: auto;
+  padding-inline: var(--ft-space-3);
+
+  @include media-breakpoint-up(md) {
+    padding-inline: var(--ft-space-4);
+  }
+}
+
+// 區塊標題（帶左側色條）
+.ft-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ft-space-2);
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+
+  &::before {
+    content: '';
+    width: 4px;
+    height: 1.1em;
+    border-radius: 2px;
+    background: var(--ft-green);
+  }
+}
+
+// 空狀態 / 錯誤狀態
+.ft-state {
+  padding: var(--ft-space-7) var(--ft-space-4);
+  text-align: center;
+  color: var(--ft-muted);
+
+  .bi {
+    display: block;
+    font-size: 3rem;
+    margin-bottom: var(--ft-space-3);
+    color: var(--ft-line);
+  }
+}
+
+// 骨架載入
+.ft-skeleton {
+  background: linear-gradient(90deg, #eceee9 25%, #f5f6f3 37%, #eceee9 63%);
+  background-size: 400% 100%;
+  animation: ft-shimmer 1.4s ease infinite;
+  border-radius: var(--ft-radius-sm);
+}
+
+@keyframes ft-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+// 數量選擇器（前台商品頁、購物車共用）
+.ft-qty {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ft-line);
+  border-radius: var(--ft-radius-sm);
+  background: #fff;
+
+  button {
+    width: 40px;
+    min-height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--ft-ink);
+    font-size: 1.125rem;
+
+    &:hover:not(:disabled) {
+      background: var(--ft-page);
+    }
+    &:disabled {
+      color: #c4c8c3;
+      cursor: not-allowed;
+    }
+  }
+
+  input {
+    width: 52px;
+    border: 0;
+    border-inline: 1px solid var(--ft-line);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+// 商品卡片的骨架（載入中）
+.ft-skeleton-card {
+  padding-bottom: var(--ft-space-3);
+  overflow: hidden;
+}
+.ft-skeleton-card__img {
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+  margin-bottom: var(--ft-space-2);
+}
+.ft-skeleton-card__line {
+  height: 12px;
+  margin: var(--ft-space-2);
+
+  &.short {
+    width: 40%;
+  }
+}

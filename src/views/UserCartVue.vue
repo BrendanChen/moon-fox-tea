@@ -1,237 +1,475 @@
 <template>
-  <div class="cart">
-    <div class="cart-title">
-      <h1>已選擇商品</h1>
-    </div>
+  <div class="ft-container cart-page">
+    <CheckoutSteps :current="0" />
 
-    <div class="cart-body">
-      <div class="cart-product">
-        <div class="cart-item" v-for="item in carts" :key="item.id">
-          <img :src="item.product.imageUrl" alt="商品圖片" />
-          <h2>{{ item.product.title }}</h2>
-          <CartAmount :product="item" @emit-amount="updateCart" />
-          <h2>${{ item.product.price }}</h2>
-          <button class="cart-delete-btn" @click="delCartItem(item.id)">
-            <i class="bi bi-trash-fill"></i>
-          </button>
+    <!-- 載入中 -->
+    <div v-if="status === 'loading'" class="ft-panel p-4" aria-busy="true">
+      <div v-for="n in 3" :key="n" class="d-flex gap-3 mb-3">
+        <div class="ft-skeleton" style="width: 80px; height: 80px"></div>
+        <div class="flex-fill">
+          <div class="ft-skeleton mb-2" style="height: 16px; width: 60%"></div>
+          <div class="ft-skeleton" style="height: 16px; width: 30%"></div>
         </div>
       </div>
-      <div class="cart-sum">
-        <div class="cart-sum-title">總計</div>
-        <div class="cart-sum-price">${{ total }}</div>
-      </div>
-      <!-- <div class="cart-coupon">
-        <input type="text" placeholder="請輸入優惠碼" /><button>
-          套用優惠碼
-        </button>
-      </div> -->
-
-      <div class="order-container">
-        <!-- <div class="order-wrap">
-          <div class="order-wrap-item step-on">1.輸入訂單資料</div>
-          <div class="order-wrap-item">2.金流付款</div>
-          <div class="order-wrap-item">3.付款完成</div>
-        </div> -->
-
-        <v-form @submit="createOrder" v-slot="{ errors }" class="order-form">
-          <h3 class="form-title">訂購人資訊</h3>
-
-          <div class="form-row">
-            <div class="form-col-6">
-              <div class="form-group">
-                <label for="name" class="form-label">*訂購人姓名</label>
-                <v-field
-                  id="name"
-                  name="name"
-                  type="text"
-                  class="form-control"
-                  rules="required"
-                  v-model="form.user.name"
-                  placeholder="請輸入姓名"
-                  :class="{ 'is-invalid': errors['name'] }"
-                  :label="'訂購人姓名'"
-                ></v-field>
-                <error-message
-                  name="name"
-                  class="invalid-feedback"
-                ></error-message>
-              </div>
-            </div>
-            <div class="form-col-6">
-              <div class="form-group">
-                <label for="phone">*訂購人電話</label>
-                <v-field
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  class="form-control"
-                  rules="required"
-                  v-model="form.user.tel"
-                  placeholder="請輸入電話"
-                  :class="{ 'is-invalid': errors['phone'] }"
-                  :label="'訂購人電話'"
-                ></v-field>
-                <error-message
-                  name="phone"
-                  class="invalid-feedback"
-                ></error-message>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="email">*Email</label>
-            <v-field
-              id="email"
-              name="email"
-              type="email"
-              class="form-control"
-              rules="required|email"
-              v-model="form.user.email"
-              placeholder="請輸入Email"
-              :class="{ 'is-invalid': errors['email'] }"
-              :label="'email'"
-            ></v-field>
-            <error-message
-              name="email"
-              class="invalid-feedback"
-            ></error-message>
-          </div>
-
-          <div class="form-group">
-            <label for="address">*地址</label>
-            <v-field
-              id="address"
-              name="address"
-              type="text"
-              class="form-control"
-              rules="required"
-              v-model="form.user.address"
-              placeholder="請輸入地址"
-              :class="{ 'is-invalid': errors['address'] }"
-              :label="'地址'"
-            ></v-field>
-            <error-message
-              name="address"
-              class="invalid-feedback"
-            ></error-message>
-          </div>
-
-          <div class="form-group">
-            <label for="message">留言</label>
-            <textarea
-              id="message"
-              name="message"
-              rows="4"
-              v-model="form.message"
-            ></textarea>
-          </div>
-
-          <button type="submit" class="form-btn">送出訂單</button>
-        </v-form>
-      </div>
-
-      <!-- <div class="cart-submit-btn" @click="goOrderPage()">送出訂單</div> -->
+      <span class="visually-hidden">購物車載入中</span>
     </div>
+
+    <!-- 錯誤 -->
+    <div v-else-if="status === 'error'" class="ft-panel ft-state">
+      <i class="bi bi-wifi-off" aria-hidden="true"></i>
+      <p>購物車載入失敗，請檢查網路連線。</p>
+      <button type="button" class="btn btn-outline-primary" @click="getCart">
+        重新載入
+      </button>
+    </div>
+
+    <!-- 空的 -->
+    <div v-else-if="!carts.length" class="ft-panel ft-state">
+      <i class="bi bi-cart-x" aria-hidden="true"></i>
+      <p>購物車還是空的</p>
+      <router-link to="/products" class="btn btn-primary px-5"
+        >去逛逛</router-link
+      >
+    </div>
+
+    <template v-else>
+      <h1 class="visually-hidden">購物車</h1>
+
+      <!-- 桌機表頭 -->
+      <div class="ft-panel row-head d-none d-md-grid" aria-hidden="true">
+        <span style="grid-column: span 2">商品</span>
+        <span class="text-center">單價</span>
+        <span class="text-center">數量</span>
+        <span class="text-center">小計</span>
+        <span class="text-center">操作</span>
+      </div>
+
+      <ul class="ft-panel items">
+        <li
+          v-for="item in carts"
+          :key="item.id"
+          class="item"
+          :class="{ busy: busyId === item.id }"
+        >
+          <router-link :to="`/product/${item.product_id}`" class="item__img">
+            <img
+              :src="item.product.imageUrl"
+              :alt="item.product.title"
+              width="80"
+              height="80"
+              loading="lazy"
+            />
+          </router-link>
+          <div class="item__name">
+            <router-link :to="`/product/${item.product_id}`">{{
+              item.product.title
+            }}</router-link>
+            <span v-if="item.product.unit" class="item__unit"
+              >規格：{{ item.product.unit }}</span
+            >
+          </div>
+          <div class="item__price">
+            <span
+              v-if="item.product.origin_price > item.product.price"
+              class="ft-price-origin"
+              >${{ $filters.currency(item.product.origin_price) }}</span
+            >
+            <span>${{ $filters.currency(item.product.price) }}</span>
+          </div>
+          <div class="item__qty">
+            <QtyStepper
+              :model-value="item.qty"
+              :disabled="busyId === item.id"
+              :label="`${item.product.title} 的數量`"
+              @update:model-value="(qty) => updateCart(item, qty)"
+            />
+          </div>
+          <div class="item__total ft-price">
+            ${{ $filters.currency(item.total) }}
+          </div>
+          <div class="item__del">
+            <button
+              type="button"
+              class="btn btn-link text-secondary"
+              :disabled="busyId === item.id"
+              :aria-label="`刪除 ${item.product.title}`"
+              @click="delCartItem(item)"
+            >
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+              <span class="d-none d-md-inline">刪除</span>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <!-- 優惠券 -->
+      <form class="ft-panel coupon" @submit.prevent="applyCoupon">
+        <label for="coupon-code" class="coupon__label">
+          <i class="bi bi-ticket-perforated" aria-hidden="true"></i> 優惠券
+        </label>
+        <div class="input-group coupon__input">
+          <input
+            id="coupon-code"
+            v-model.trim="couponCode"
+            type="text"
+            class="form-control"
+            placeholder="輸入優惠碼"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            class="btn btn-outline-primary"
+            :disabled="!couponCode || couponLoading"
+          >
+            <span
+              v-if="couponLoading"
+              class="spinner-border spinner-border-sm"
+              aria-hidden="true"
+            ></span>
+            套用
+          </button>
+        </div>
+        <p
+          v-if="couponMessage"
+          class="coupon__msg"
+          :class="couponOk ? 'text-success' : 'text-danger'"
+          role="status"
+        >
+          {{ couponMessage }}
+        </p>
+      </form>
+
+      <!-- 底部結帳列 -->
+      <div class="ft-panel checkout-bar">
+        <div class="checkout-bar__sum">
+          <span class="text-secondary"
+            >共 {{ carts.length }} 項商品，合計：</span
+          >
+          <span v-if="hasDiscount" class="ft-price-origin"
+            >${{ $filters.currency(total) }}</span
+          >
+          <span class="ft-price checkout-bar__total"
+            >NT${{ $filters.currency(finalTotal) }}</span
+          >
+          <span v-if="hasDiscount" class="checkout-bar__save">
+            已折抵 ${{ $filters.currency(total - finalTotal) }}
+          </span>
+        </div>
+        <router-link
+          to="/order"
+          class="btn btn-primary btn-lg checkout-bar__btn"
+          >去結帳</router-link
+        >
+      </div>
+    </template>
   </div>
 </template>
 
 <script>
-import CartAmount from '@/components/CartAmount.vue'
+import QtyStepper from '@/components/shop/QtyStepper.vue'
+import CheckoutSteps from '@/components/shop/CheckoutSteps.vue'
 import cartHelper from '@/methods/cartHelper'
+import emitter from '@/methods/emitter'
+import { apiUrl } from '@/methods/api'
 
 export default {
-  components: {
-    CartAmount,
-  },
+  components: { QtyStepper, CheckoutSteps },
   data() {
     return {
       carts: [],
       total: 0,
-      form: {
-        user: {
-          name: '',
-          email: '',
-          tel: '',
-          address: '',
-        },
-      },
-      message: '',
+      finalTotal: 0,
+      status: 'loading', // loading | done | error
+      busyId: '',
+      couponCode: '',
+      couponLoading: false,
+      couponMessage: '',
+      couponOk: false,
     }
+  },
+  computed: {
+    hasDiscount() {
+      return Math.round(this.finalTotal) < Math.round(this.total)
+    },
   },
   created() {
     this.getCart()
   },
-  mounted() {
-    document.body.classList.add('product-page')
-  },
-  beforeUnmount() {
-    document.body.classList.remove('product-page')
-  },
   methods: {
-    getCart() {
-      const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/cart`
-      this.$http.get(api).then((res) => {
-        if (res.data.success) {
-          console.log('UserCartVue [getCart] 查詢購物車api回傳結果', res.data)
+    getCart(silent = false) {
+      if (!silent) this.status = 'loading'
+      return this.$http
+        .get(apiUrl('cart'))
+        .then((res) => {
+          if (!res.data.success) throw new Error('api')
           this.carts = res.data.data.carts
           this.total = res.data.data.total
+          this.finalTotal = res.data.data.final_total ?? res.data.data.total
+          this.status = 'done'
 
-          if (res.data.data.carts.length === 0) {
+          // 伺服器上的購物車是空的，就把本機紀錄的商品清掉，讓紅點歸零
+          if (this.carts.length === 0) {
             cartHelper.clearCart()
-            this.$router.push('/products')
-          }
-        }
-      })
-    },
-    updateCart(product) {
-      const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/cart/${product.id}`
-      this.$http
-        .put(api, { data: { product_id: product.id, qty: product.qty } })
-        .then((res) => {
-          if (res.data.success) {
-            console.log(res.data)
-            this.getCart()
           }
         })
+        .catch(() => {
+          if (!silent) this.status = 'error'
+        })
     },
-    delCartItem(id) {
-      console.log('UserCartVue [delCartItem] input id', id)
-
-      console.log(
-        'UserCartVue [delCartItem] 呼叫刪除api前的暫存carts',
-        this.carts,
-      )
-
-      const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/cart/${id}`
-      this.$http.delete(api).then((res) => {
-        if (res.data.success) {
-          console.log('UserCartVue [delCartItem] 刪除api結果', res.data)
-
-          // 成功刪除商品後，同步商品ID到localStorage
-          cartHelper.removeCartItem(id)
-
-          // console.log('呼叫刪除api後的暫存carts', this.carts)
-
-          this.getCart()
-
-          console.log('UserCartVue [delCartItem] 刪除後呼叫getCart', this.carts)
-        }
-      })
+    updateCart(item, qty) {
+      this.busyId = item.id
+      this.$http
+        .put(apiUrl(`cart/${item.id}`), {
+          data: { product_id: item.product_id, qty },
+        })
+        .then((res) => {
+          if (!res.data.success) throw new Error('api')
+          return this.getCart(true)
+        })
+        .catch(() => {
+          emitter.emit('push-message', {
+            style: 'danger',
+            title: '更新數量失敗',
+          })
+        })
+        .finally(() => {
+          this.busyId = ''
+        })
     },
-    goOrderPage() {
-      console.log('goOrderPage')
-      this.$router.push('/order')
+    delCartItem(item) {
+      this.busyId = item.id
+      this.$http
+        .delete(apiUrl(`cart/${item.id}`))
+        .then((res) => {
+          if (!res.data.success) throw new Error('api')
+          // 本機紀錄的是「商品 id」，不是購物車項目 id
+          cartHelper.removeCartItem(item.product_id)
+          emitter.emit('push-message', {
+            style: 'success',
+            title: '已從購物車移除',
+          })
+          return this.getCart(true)
+        })
+        .catch(() => {
+          emitter.emit('push-message', { style: 'danger', title: '刪除失敗' })
+        })
+        .finally(() => {
+          this.busyId = ''
+        })
     },
-    createOrder(values) {
-      console.log('當前 this.form 內容：', this.form)
-      const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/order`
-      const order = this.form
-      this.$http.post(api, { data: order }).then((res) => {
-        console.log('建立訂單結果:', res.data)
-      })
-      // this.$router.push('/checkout/123')
+    applyCoupon() {
+      this.couponLoading = true
+      this.couponMessage = ''
+      this.$http
+        .post(apiUrl('coupon'), { data: { code: this.couponCode } })
+        .then((res) => {
+          this.couponOk = res.data.success
+          this.couponMessage = res.data.success
+            ? '已套用優惠券'
+            : res.data.message || '優惠碼無效'
+          if (res.data.success) return this.getCart(true)
+        })
+        .catch(() => {
+          this.couponOk = false
+          this.couponMessage = '套用失敗，請稍後再試'
+        })
+        .finally(() => {
+          this.couponLoading = false
+        })
     },
   },
 }
 </script>
+
+<style scoped lang="scss">
+.cart-page {
+  padding-top: var(--ft-space-4);
+}
+
+$cols: 80px 1fr 130px 150px 130px 90px;
+
+.row-head {
+  grid-template-columns: $cols;
+  gap: var(--ft-space-3);
+  margin-bottom: var(--ft-space-3);
+  padding: var(--ft-space-3) var(--ft-space-4);
+  color: var(--ft-muted);
+  font-size: 0.875rem;
+}
+
+.items {
+  margin: 0 0 var(--ft-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+// 手機：圖片在左，其他資訊疊在右邊
+.item {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  grid-template-areas:
+    'img name del'
+    'img price price'
+    'img qty total';
+  gap: var(--ft-space-1) var(--ft-space-3);
+  align-items: center;
+  padding: var(--ft-space-4);
+  border-bottom: 1px solid var(--ft-line);
+  transition: opacity 0.2s;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+  &.busy {
+    opacity: 0.55;
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: $cols;
+    grid-template-areas: 'img name price qty total del';
+    gap: var(--ft-space-3);
+  }
+}
+.item__img {
+  grid-area: img;
+  align-self: start;
+
+  img {
+    display: block;
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border: 1px solid var(--ft-line);
+    border-radius: var(--ft-radius-sm);
+  }
+}
+.item__name {
+  grid-area: name;
+  min-width: 0;
+
+  a {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--ft-ink);
+    font-size: 0.9375rem;
+  }
+}
+.item__unit {
+  display: block;
+  color: var(--ft-muted);
+  font-size: 0.75rem;
+}
+.item__price {
+  grid-area: price;
+  display: flex;
+  gap: var(--ft-space-2);
+  font-size: 0.875rem;
+
+  @media (min-width: 768px) {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+}
+.item__qty {
+  grid-area: qty;
+
+  @media (min-width: 768px) {
+    justify-self: center;
+  }
+}
+.item__total {
+  grid-area: total;
+  justify-self: end;
+
+  @media (min-width: 768px) {
+    justify-self: center;
+  }
+}
+.item__del {
+  grid-area: del;
+  justify-self: end;
+  align-self: start;
+
+  .btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  @media (min-width: 768px) {
+    justify-self: center;
+    align-self: center;
+
+    .btn:hover {
+      color: var(--ft-red) !important;
+    }
+  }
+}
+
+.coupon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-3);
+  margin-bottom: var(--ft-space-3);
+  padding: var(--ft-space-4);
+}
+.coupon__label {
+  margin: 0;
+  color: var(--ft-green);
+  font-weight: 700;
+}
+.coupon__input {
+  flex: 1;
+  max-width: 360px;
+}
+.coupon__msg {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+// 底部結帳列：捲動時貼在畫面底部
+.checkout-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ft-space-3);
+  padding: var(--ft-space-3) var(--ft-space-4)
+    calc(var(--ft-space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ft-line);
+  border-radius: var(--ft-radius) var(--ft-radius) 0 0;
+  box-shadow: 0 -4px 12px rgba(31, 36, 33, 0.06);
+}
+.checkout-bar__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--ft-space-2);
+  font-size: 0.875rem;
+}
+.checkout-bar__total {
+  font-size: 1.5rem;
+}
+.checkout-bar__save {
+  flex-basis: 100%;
+  text-align: right;
+  color: var(--ft-red);
+  font-size: 0.8125rem;
+}
+.checkout-bar__btn {
+  min-width: 160px;
+
+  @media (max-width: 575.98px) {
+    flex: 1;
+  }
+}
+</style>

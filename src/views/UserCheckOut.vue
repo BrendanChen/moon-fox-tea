@@ -1,211 +1,323 @@
-<style>
-/* 整體背景與排版 */
-.page-container {
-  max-width: 900px;
-  margin: 20px auto;
-  padding: 10px;
-  font-family: 'Noto Sans TC', Arial, sans-serif;
-}
-
-/* --- 步驟條 --- */
-.order-wrap {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 25px;
-  padding: 0 10px;
-}
-
-.order-wrap-item {
-  padding: 10px 20px;
-  border-radius: 20px;
-  background: #e9e9e9;
-  color: #666;
-  font-size: 15px;
-}
-
-.order-wrap-item.step-on {
-  background: #ead2ac;
-  color: black;
-  font-weight: bold;
-}
-
-/* --- 卡片區塊 --- */
-.card {
-  background: #fff;
-  padding: 20px 24px;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  margin-bottom: 30px;
-}
-
-/* --- 表格風格 --- */
-.card table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-
-.card thead th {
-  background: #f9f9f9;
-  padding: 14px 16px;
-  font-weight: 600;
-  border-bottom: 1px solid #ddd;
-  text-align: left;
-}
-
-.card td,
-.card th {
-  padding: 14px 16px;
-  border-bottom: 1px solid #e5e5e5;
-}
-
-.card tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.card tfoot td {
-  background: #fcfcfc;
-  padding: 16px;
-  font-weight: bold;
-  border-top: 2px solid #ccc;
-}
-
-/* 右對齊 */
-.text-end {
-  text-align: right;
-}
-
-/* --- 按鈕 --- */
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 10px;
-  font-size: 18px;
-  font-weight: bold;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  background: #ead2ac;
-  color: black;
-  transition: 0.2s;
-}
-
-button:hover {
-  background: #1e5ecc;
-}
-</style>
-
 <template>
-  <div class="page-container">
-    <!-- 步驟條 -->
-    <div class="order-wrap">
-      <div class="order-wrap-item">1. 輸入訂單資料</div>
-      <div class="order-wrap-item">2. 金流付款</div>
-      <div class="order-wrap-item step-on">3. 付款完成</div>
+  <div class="ft-container checkout-page">
+    <CheckoutSteps :current="order.is_paid ? 3 : 2" />
+
+    <div v-if="status === 'loading'" class="ft-panel p-4" aria-busy="true">
+      <div class="ft-skeleton mb-3" style="height: 24px; width: 40%"></div>
+      <div class="ft-skeleton" style="height: 240px"></div>
+      <span class="visually-hidden">訂單載入中</span>
     </div>
 
-    <!-- 商品明細 -->
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>品名</th>
-            <th>數量</th>
-            <th>單價</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr v-for="item in order.products" :key="item.id">
-            <td>{{ item.product.title }}</td>
-            <td>{{ item.qty }}/{{ item.product.unit }}</td>
-            <td class="text-end">{{ item.final_total }}</td>
-          </tr>
-        </tbody>
-
-        <tfoot>
-          <tr>
-            <td colspan="2">總計</td>
-            <td class="text-end">{{ order.total }} 元</td>
-          </tr>
-        </tfoot>
-      </table>
+    <div v-else-if="status === 'error'" class="ft-panel ft-state">
+      <i class="bi bi-receipt" aria-hidden="true"></i>
+      <p>找不到這筆訂單。</p>
+      <router-link to="/products" class="btn btn-primary"
+        >回到商品列表</router-link
+      >
     </div>
 
-    <!-- BBB 訂購人資訊 -->
-    <div class="card">
-      <table>
-        <tbody>
-          <tr>
-            <th width="120">Email</th>
-            <td>{{ order.user.email }}</td>
-          </tr>
-          <tr>
-            <th>姓名</th>
-            <td>{{ order.user.name }}</td>
-          </tr>
-          <tr>
-            <th>收件人電話</th>
-            <td>{{ order.user.tel }}</td>
-          </tr>
-          <tr>
-            <th>收件人地址</th>
-            <td>{{ order.user.address }}</td>
-          </tr>
-          <tr>
-            <th>付款狀態</th>
-            <td>
-              <span v-if="!order.is_paid">尚未付款</span>
-              <span v-else class="text-success">付款完成</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="layout">
+      <!-- 狀態橫幅 -->
+      <section
+        class="ft-panel banner"
+        :class="order.is_paid ? 'banner--paid' : 'banner--unpaid'"
+        aria-live="polite"
+      >
+        <i
+          class="bi banner__icon"
+          :class="order.is_paid ? 'bi-check-circle-fill' : 'bi-clock-history'"
+          aria-hidden="true"
+        ></i>
+        <div>
+          <h1 class="banner__title">
+            {{
+              order.is_paid
+                ? '付款完成，感謝你的訂購！'
+                : '訂單已成立，等待付款'
+            }}
+          </h1>
+          <p class="banner__text">
+            訂單編號 <code>{{ order.id }}</code>
+            <span v-if="order.create_at">
+              · 成立於 {{ formatDate(order.create_at) }}</span
+            >
+          </p>
+        </div>
+      </section>
 
-      <div v-if="order.is_paid === false">
-        <button>確認付款去</button>
+      <!-- 商品明細 -->
+      <section class="ft-panel box" aria-labelledby="items-title">
+        <h2 id="items-title" class="ft-section-title mb-3">訂購商品</h2>
+        <ul class="items">
+          <li v-for="item in order.products" :key="item.id">
+            <img
+              v-if="item.product.imageUrl"
+              :src="item.product.imageUrl"
+              :alt="item.product.title"
+              width="56"
+              height="56"
+            />
+            <span class="items__name">
+              {{ item.product.title }}
+              <small>{{ item.qty }} {{ item.product.unit }}</small>
+            </span>
+            <span class="items__price"
+              >${{ $filters.currency(item.final_total) }}</span
+            >
+          </li>
+        </ul>
+        <div class="grand">
+          <span>應付金額</span>
+          <span class="ft-price">NT${{ $filters.currency(order.total) }}</span>
+        </div>
+      </section>
+
+      <!-- 收件資訊 -->
+      <section class="ft-panel box" aria-labelledby="user-title">
+        <h2 id="user-title" class="ft-section-title mb-3">收件資訊</h2>
+        <dl class="info">
+          <div>
+            <dt>姓名</dt>
+            <dd>{{ order.user.name }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ order.user.email }}</dd>
+          </div>
+          <div>
+            <dt>電話</dt>
+            <dd>{{ order.user.tel }}</dd>
+          </div>
+          <div>
+            <dt>地址</dt>
+            <dd>{{ order.user.address }}</dd>
+          </div>
+          <div v-if="order.message">
+            <dt>備註</dt>
+            <dd>{{ order.message }}</dd>
+          </div>
+          <div>
+            <dt>付款狀態</dt>
+            <dd>
+              <span v-if="order.is_paid" class="badge text-bg-success"
+                >已付款</span
+              >
+              <span v-else class="badge text-bg-warning">尚未付款</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="actions">
+        <template v-if="!order.is_paid">
+          <p v-if="payError" class="text-danger mb-2" role="alert">
+            {{ payError }}
+          </p>
+          <button
+            type="button"
+            class="btn btn-primary btn-lg w-100"
+            :disabled="paying"
+            @click="payOrder"
+          >
+            <span
+              v-if="paying"
+              class="spinner-border spinner-border-sm me-1"
+              aria-hidden="true"
+            ></span>
+            確認付款 NT${{ $filters.currency(order.total) }}
+          </button>
+        </template>
+        <router-link v-else to="/products" class="btn btn-primary btn-lg w-100"
+          >繼續購物</router-link
+        >
       </div>
     </div>
   </div>
 </template>
 
-<script type="module">
+<script>
+import CheckoutSteps from '@/components/shop/CheckoutSteps.vue'
+import { apiUrl } from '@/methods/api'
+
 export default {
+  components: { CheckoutSteps },
   data() {
     return {
-      order: {
-        user: {},
-      },
+      order: { user: {}, products: {} },
       orderId: '',
-      isLoading: false,
+      status: 'loading',
+      paying: false,
+      payError: '',
     }
-  },
-  methods: {
-    getOrder() {
-      const url = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/order/${this.orderId}`
-
-      this.$http.get(url).then((res) => {
-        if (res.data.success) {
-          this.order = res.data.order
-          console.log(res)
-        }
-      })
-    },
-    payOrder() {
-      const url = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/pay/${this.orderId}`
-
-      this.$http.post(url).then((res) => {
-        console.log(res)
-        if (res.data.success) {
-          this.getOrder()
-        }
-      })
-    },
   },
   created() {
     this.orderId = this.$route.params.orderId
-    console.log(this.orderId)
     this.getOrder()
+  },
+  methods: {
+    getOrder() {
+      return this.$http
+        .get(apiUrl(`order/${this.orderId}`))
+        .then((res) => {
+          if (!res.data.success || !res.data.order) throw new Error('not found')
+          this.order = res.data.order
+          this.status = 'done'
+        })
+        .catch(() => {
+          this.status = 'error'
+        })
+    },
+    payOrder() {
+      this.paying = true
+      this.payError = ''
+      this.$http
+        .post(apiUrl(`pay/${this.orderId}`))
+        .then((res) => {
+          if (!res.data.success) throw new Error('api')
+          return this.getOrder()
+        })
+        .catch(() => {
+          this.payError = '付款失敗，請稍後再試'
+        })
+        .finally(() => {
+          this.paying = false
+        })
+    },
+    formatDate(unix) {
+      return new Date(unix * 1000).toLocaleString('zh-TW', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+    },
   },
 }
 </script>
+
+<style scoped lang="scss">
+.checkout-page {
+  padding-top: var(--ft-space-4);
+}
+
+.layout {
+  display: grid;
+  gap: var(--ft-space-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.banner {
+  display: flex;
+  gap: var(--ft-space-4);
+  align-items: center;
+  padding: var(--ft-space-5);
+  border-left: 6px solid;
+}
+.banner--paid {
+  border-color: var(--ft-green);
+  .banner__icon {
+    color: var(--ft-green);
+  }
+}
+.banner--unpaid {
+  border-color: var(--ft-gold);
+  .banner__icon {
+    color: var(--ft-gold);
+  }
+}
+.banner__icon {
+  font-size: 2.5rem;
+}
+.banner__title {
+  margin: 0 0 var(--ft-space-1);
+  font-size: 1.25rem;
+}
+.banner__text {
+  margin: 0;
+  color: var(--ft-muted);
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.box {
+  padding: var(--ft-space-4);
+
+  @media (min-width: 768px) {
+    padding: var(--ft-space-5);
+  }
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--ft-space-3);
+    padding: var(--ft-space-2) 0;
+    border-bottom: 1px solid var(--ft-line);
+  }
+  img {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: var(--ft-radius-sm);
+  }
+}
+.items__name {
+  flex: 1;
+  min-width: 0;
+
+  small {
+    display: block;
+    color: var(--ft-muted);
+  }
+}
+.items__price {
+  font-variant-numeric: tabular-nums;
+}
+.grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--ft-space-3);
+  font-weight: 700;
+
+  .ft-price {
+    font-size: 1.375rem;
+  }
+}
+
+.info {
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: var(--ft-space-3);
+    padding: var(--ft-space-2) 0;
+    border-bottom: 1px solid var(--ft-line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+  dt {
+    color: var(--ft-muted);
+    font-weight: 400;
+  }
+  dd {
+    margin: 0;
+    word-break: break-word;
+  }
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  padding: var(--ft-space-3) 0
+    calc(var(--ft-space-3) + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, var(--ft-page) 70%, transparent);
+}
+</style>

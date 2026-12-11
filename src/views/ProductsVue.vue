@@ -1,67 +1,116 @@
 <template>
-  <LoadingComponent :active="isLoading"></LoadingComponent>
-  <div class="text-end mt-3">
-    <button class="btn btn-primary" type="button" @click="openModal(true)">
-      增加一個產品
-    </button>
+  <div>
+    <div class="admin-head">
+      <div>
+        <h1>產品管理</h1>
+        <p v-if="pagination.total_pages">共 {{ pagination.total_pages }} 頁</p>
+      </div>
+      <button class="btn btn-primary" type="button" @click="openModal(true)">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> 新增產品
+      </button>
+    </div>
+
+    <div class="admin-card">
+      <div v-if="isLoading" class="text-center py-5 text-secondary">
+        <span class="spinner-border" aria-hidden="true"></span>
+        <span class="visually-hidden">載入中</span>
+      </div>
+      <div v-else-if="!products.length" class="ft-state">
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        <p>還沒有任何產品</p>
+        <button class="btn btn-primary" type="button" @click="openModal(true)">
+          新增第一個產品
+        </button>
+      </div>
+      <div v-else class="table-responsive">
+        <table class="table table-hover table-stack">
+          <thead>
+            <tr>
+              <th scope="col">產品</th>
+              <th scope="col">分類</th>
+              <th scope="col" class="text-end">原價</th>
+              <th scope="col" class="text-end">售價</th>
+              <th scope="col">狀態</th>
+              <th scope="col" class="text-end">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in products" :key="item.id">
+              <td class="cell-main">
+                <div class="d-flex align-items-center gap-3">
+                  <img
+                    :src="item.imageUrl"
+                    alt=""
+                    class="admin-thumb"
+                    loading="lazy"
+                  />
+                  <span class="fw-medium">{{ item.title }}</span>
+                </div>
+              </td>
+              <td data-label="分類">{{ categoryLabel(item.category) }}</td>
+              <td data-label="原價" class="text-md-end text-secondary">
+                {{ $filters.currency(item.origin_price) }}
+              </td>
+              <td data-label="售價" class="text-md-end fw-bold">
+                {{ $filters.currency(item.price) }}
+              </td>
+              <td>
+                <span
+                  v-if="item.is_enabled"
+                  class="badge rounded-pill text-bg-success"
+                  >上架中</span
+                >
+                <span v-else class="badge rounded-pill text-bg-light border"
+                  >未上架</span
+                >
+              </td>
+              <td class="cell-actions text-md-end">
+                <div class="d-flex gap-2 justify-content-md-end">
+                  <button
+                    class="btn btn-outline-primary btn-sm"
+                    type="button"
+                    @click="openModal(false, item)"
+                  >
+                    <i class="bi bi-pencil" aria-hidden="true"></i> 編輯
+                  </button>
+                  <button
+                    class="btn btn-outline-danger btn-sm"
+                    type="button"
+                    @click="openDelProductModal(item)"
+                  >
+                    <i class="bi bi-trash3" aria-hidden="true"></i> 刪除
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <PaginationVue :pages="pagination" @emit-pages="getProducts" />
+    <ProductModal
+      ref="productModal"
+      :product="tempProduct"
+      :is-new="isNew"
+      :saving="saving"
+      @update-product="updateProduct"
+    />
+    <DelModal
+      ref="delModal"
+      :item="tempProduct"
+      kind="產品"
+      @del-item="delProduct"
+    />
   </div>
-  <table class="table mt-4">
-    <thead>
-      <tr>
-        <th width="120">分類</th>
-        <th>產品名稱</th>
-        <th width="120">原價</th>
-        <th width="120">售價</th>
-        <th width="100">是否啟用</th>
-        <th width="200">編輯</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="item in products" :key="item.id">
-        <td>{{ item.category }}</td>
-        <td>{{ item.title }}</td>
-        <td class="text-right">
-          {{ $filters.currency(item.origin_price) }}
-        </td>
-        <td class="text-right">
-          {{ $filters.currency(item.price) }}
-        </td>
-        <td>
-          <span class="text-success" v-if="item.is_enabled">啟用</span>
-          <span class="text-muted" v-else>未啟用</span>
-        </td>
-        <td>
-          <div class="btn-group">
-            <button
-              class="btn btn-outline-primary btn-sm"
-              @click="openModal(false, item)"
-            >
-              編輯
-            </button>
-            <button
-              class="btn btn-outline-danger btn-sm"
-              @click="openDelProductModal(item)"
-            >
-              刪除
-            </button>
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-  <PaginationVue :pages="pagination" @emit-pages="getProducts"></PaginationVue>
-  <ProductModal
-    ref="productModal"
-    :product="tempProduct"
-    @update-product="updateProduct"
-  ></ProductModal>
-  <DelModal :item="tempProduct" ref="delModal" @del-item="delProduct" />
 </template>
 
 <script>
 import ProductModal from '@/components/ProductModal.vue'
 import PaginationVue from '@/components/PaginationVue.vue'
 import DelModal from '@/components/DelModal.vue'
+import { categoryLabel } from '@/methods/categories'
+import { adminUrl } from '@/methods/api'
 
 export default {
   data() {
@@ -71,6 +120,7 @@ export default {
       tempProduct: {},
       isNew: false,
       isLoading: false,
+      saving: false,
     }
   },
   components: {
@@ -80,75 +130,82 @@ export default {
   },
   inject: ['emitter'],
   methods: {
+    categoryLabel,
     getProducts(page = 1) {
-      const api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/admin/products/?page=${page}`
       this.isLoading = true
-      this.$http.get(api).then((res) => {
-        this.isLoading = false
-        if (res.data.success) {
-          console.log(res.data)
-          this.products = res.data.products
-          this.pagination = res.data.pagination
-        }
-      })
+      this.$http
+        .get(adminUrl(`products/?page=${page}`))
+        .then((res) => {
+          if (res.data.success) {
+            this.products = res.data.products
+            this.pagination = res.data.pagination
+          }
+        })
+        .finally(() => {
+          this.isLoading = false
+        })
     },
     openModal(isNew, item) {
-      if (isNew) {
-        this.tempProduct = {}
-      } else {
-        this.tempProduct = { ...item }
-      }
+      this.tempProduct = isNew ? {} : { ...item }
       this.isNew = isNew
-      const productComponent = this.$refs.productModal
-      productComponent.showModal()
+      this.$refs.productModal.showModal()
     },
     updateProduct(item) {
       this.tempProduct = item
       // 新增
-      let api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/admin/product`
+      let api = adminUrl('product')
       let httpMethod = 'post'
-
       // 編輯
       if (!this.isNew) {
-        api = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/admin/product/${item.id}`
+        api = adminUrl(`product/${item.id}`)
         httpMethod = 'put'
       }
-      const productComponent = this.$refs.productModal
-      this.$http[httpMethod](api, { data: this.tempProduct }).then(
-        (response) => {
-          console.log(response)
-          productComponent.hideModal()
-          this.getProducts()
+      this.saving = true
+      this.$http[httpMethod](api, { data: this.tempProduct })
+        .then((response) => {
           if (response.data.success) {
-            this.getProducts()
+            this.$refs.productModal.hideModal()
+            this.getProducts(this.pagination.current_page || 1)
             this.emitter.emit('push-message', {
               style: 'success',
-              title: '更新成功',
+              title: this.isNew ? '產品已新增' : '產品已更新',
             })
           } else {
+            const msg = response.data.message
             this.emitter.emit('push-message', {
               style: 'danger',
-              title: '更新失敗',
-              content: response.data.message.join('、'),
+              title: '儲存失敗',
+              content: Array.isArray(msg) ? msg.join('、') : msg,
             })
           }
-        },
-      )
+        })
+        .catch(() => {
+          this.emitter.emit('push-message', {
+            style: 'danger',
+            title: '儲存失敗',
+            content: '請檢查網路連線',
+          })
+        })
+        .finally(() => {
+          this.saving = false
+        })
     },
     // 開啟刪除 Modal
     openDelProductModal(item) {
       this.tempProduct = { ...item }
-      const delComponent = this.$refs.delModal
-      delComponent.showModal()
+      this.$refs.delModal.showModal()
     },
     delProduct() {
-      const url = `${process.env.VUE_APP_API}api/${process.env.VUE_APP_PATH}/admin/product/${this.tempProduct.id}`
-      this.$http.delete(url).then((response) => {
-        // console.log(response.data)
-        const delComponent = this.$refs.delModal
-        delComponent.hideModal()
-        this.getProducts()
-      })
+      this.$http
+        .delete(adminUrl(`product/${this.tempProduct.id}`))
+        .then((response) => {
+          this.$refs.delModal.hideModal()
+          this.emitter.emit('push-message', {
+            style: response.data.success ? 'success' : 'danger',
+            title: response.data.success ? '產品已刪除' : '刪除失敗',
+          })
+          this.getProducts(this.pagination.current_page || 1)
+        })
     },
   },
   created() {

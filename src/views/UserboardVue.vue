@@ -1,126 +1,83 @@
 <template>
-  <nav class="custom-nav" :class="{ scrolled: scrolled }">
-    <div class="nav-container">
-      <ul class="nav-left">
-        <li>
-          <router-link class="navbar-brand" to="/shop"
-            ><span>關於FOX TEA</span></router-link
-          >
-        </li>
-        <li>
-          <router-link class="navbar-brand" to="/products"
-            ><span>新鮮好茶</span></router-link
-          >
-        </li>
-        <li>
-          <router-link class="navbar-brand" to="/shop"
-            ><span>常見問題</span></router-link
-          >
-        </li>
-      </ul>
+  <a href="#main" class="skip-link" @click.prevent="focusMain">跳到主要內容</a>
+  <ShopHeader />
+  <ToastMessages />
 
-      <div class="nav-center">
-        <router-link class="navbar-brand" to="/shop"
-          ><h2>FOX TEA</h2></router-link
-        >
-      </div>
-
-      <ul class="nav-right">
-        <li>
-          <router-link class="navbar-brand" to="/login"
-            ><span>登入</span></router-link
-          >
-        </li>
-        <li class="cart-li">
-          <router-link to="/shop" class="cart-link">
-            <i class="bi bi-cart3 fs-3 text-white">
-              <span class="cart-badge" v-if="cartCount > 0">{{
-                cartCount
-              }}</span>
-            </i>
-          </router-link>
-        </li>
-      </ul>
-    </div>
-  </nav>
-
-  <div class="main-content">
-    <div class="divider"></div>
-    <!-- <ToastMessages></ToastMessages> -->
+  <main
+    id="main"
+    ref="main"
+    tabindex="-1"
+    class="shop-main"
+    :class="{ 'has-tabbar': showTabBar }"
+  >
     <router-view />
-  </div>
+  </main>
+
+  <ShopFooter />
+  <MobileTabBar v-if="showTabBar" />
 </template>
 
 <script>
 import emitter from '@/methods/emitter'
+import ShopHeader from '@/components/shop/ShopHeader.vue'
+import ShopFooter from '@/components/shop/ShopFooter.vue'
+import MobileTabBar from '@/components/shop/MobileTabBar.vue'
+import ToastMessages from '@/components/ToastMessages.vue'
 
+// 前台版型：頂部列 + 內容 + 頁尾 + 手機底部選單
 export default {
-  data() {
-    return {
-      scrolled: false,
-      cartCount: 0,
-    }
+  components: { ShopHeader, ShopFooter, MobileTabBar, ToastMessages },
+  provide() {
+    return { emitter }
   },
-  mounted() {
-    window.addEventListener('scroll', this.handleScroll)
-
-    // 初始化購物車數量（可以從 localStorage 或 API 拉資料）
-    this.getCartCount() // 新增：初始從 localStorage 讀購物車數量
-
-    // 監聽 mitt 事件
-    emitter.on('cartUpdated', this.updateCart) // mitt 監聽事件
-
-    emitter.on('cartDelete', this.delCart)
-  },
-  beforeUnmount() {
-    window.removeEventListener('scroll', this.handleScroll)
-
-    // 移除 mitt 監聽
-    emitter.off('cartUpdated', this.updateCart) // ✅ 新增：移除 mitt 監聽
-
-    emitter.off('cartDelete', this.delCart)
+  computed: {
+    // 商品頁、購物車、結帳頁底部有自己的固定按鈕列，就不顯示底部選單
+    showTabBar() {
+      return !this.$route.meta.ownBottomBar
+    },
   },
   methods: {
-    handleScroll() {
-      this.scrolled = window.scrollY > 0 // 有往下捲就變 true
-    },
-    getCartCount() {
-      // 新增：初始化購物車數量
-      const cart = JSON.parse(localStorage.getItem('cartItemIds')) || []
-      this.cartCount = cart.length
-      // console.log('初始化的購物車', cart)
-    },
-    updateCart(productId) {
-      console.log('Userboard updateCart', productId)
-
-      const cart = JSON.parse(localStorage.getItem('cartItemIds')) || []
-
-      // console.log('cart', cart)
-
-      // 若尚未加入，才新增
-      if (!cart.includes(productId)) {
-        cart.push(productId)
-        // console.log('cart push', productId)
-        localStorage.setItem('cartItemIds', JSON.stringify(cart))
-      }
-
-      // 更新紅點數量
-      this.cartCount = cart.length
-
-      // console.log('cartCount', this.cartCount)
-    },
-    delCart(item) {
-      console.log('UserboardVue [delCart]', item)
-
-      const cart = JSON.parse(localStorage.getItem('cartItemIds')) || []
-
-      console.log('UserboardVue {cart}', cart)
-
-      localStorage.setItem('cartItemIds', JSON.stringify(cart))
-
-      // 更新紅點數量
-      this.cartCount = cart.length
+    focusMain() {
+      this.$refs.main.focus()
     },
   },
 }
 </script>
+
+<style lang="scss">
+// 非 scoped：讓手機底部選單 / 固定按鈕列不會蓋住頁尾內容
+.shop-main {
+  min-height: 60vh;
+  outline: none;
+}
+.shop-main.has-tabbar ~ .shop-footer {
+  padding-bottom: calc(var(--ft-tabbar-h) + 1.5rem);
+
+  @media (min-width: 992px) {
+    padding-bottom: 1.5rem;
+  }
+}
+
+// 有固定按鈕列的頁面（商品頁、購物車），手機版頁尾要多留空間
+.shop-main:not(.has-tabbar) ~ .shop-footer {
+  @media (max-width: 991.98px) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0.5rem;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: #fff;
+  color: var(--ft-green);
+  font-weight: 700;
+
+  &:focus {
+    top: 0;
+  }
+}
+</style>
