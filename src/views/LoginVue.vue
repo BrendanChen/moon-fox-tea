@@ -16,7 +16,6 @@
             class="form-control form-control-lg"
             autocomplete="username"
             required
-            autofocus
           />
         </div>
         <div class="mb-4">
