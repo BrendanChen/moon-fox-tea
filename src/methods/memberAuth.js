@@ -15,7 +15,24 @@ export const IS_DEMO = true
 const USERS_KEY = 'ftMembers'
 const SESSION_KEY = 'ftMemberSession'
 
-const readUsers = () => JSON.parse(localStorage.getItem(USERS_KEY)) || []
+// 預設示範帳號：任何人打開網站都能用 user / 1234 登入試玩
+// password 是 '1234' 的 SHA-256 雜湊
+export const DEMO_ACCOUNT = { account: 'user', password: '1234' }
+const DEMO_USER = {
+  name: '示範會員',
+  email: 'user',
+  password: '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4',
+  orders: [],
+}
+
+// 讀取會員清單；第一次使用時自動放入示範帳號
+const readUsers = () => {
+  const users = JSON.parse(localStorage.getItem(USERS_KEY)) || []
+  if (!users.some((u) => u.email === DEMO_USER.email)) {
+    users.unshift({ ...DEMO_USER })
+  }
+  return users
+}
 const writeUsers = (users) =>
   localStorage.setItem(USERS_KEY, JSON.stringify(users))
 
@@ -62,7 +79,7 @@ async function login({ email, password }) {
   const key = email.trim().toLowerCase()
   const user = readUsers().find((u) => u.email === key)
   if (!user || user.password !== (await hash(password))) {
-    throw new Error('Email 或密碼錯誤')
+    throw new Error('帳號或密碼錯誤')
   }
   localStorage.setItem(SESSION_KEY, key)
   emitter.emit('memberChanged')

@@ -196,7 +196,8 @@ export default {
         user: {
           // 有登入會員就先帶入姓名、Email
           name: member ? member.name : '',
-          email: member ? member.email : '',
+          // 示範帳號 user 不是 Email，就不帶入
+          email: member && member.email.includes('@') ? member.email : '',
           tel: '',
           address: '',
         },

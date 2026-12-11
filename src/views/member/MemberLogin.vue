@@ -8,19 +8,36 @@
         示範模式：會員帳號只存在這台裝置的瀏覽器，換裝置就看不到。請不要使用你在其他網站的密碼。
       </p>
 
+      <div v-if="isDemo" class="demo-box">
+        <div>
+          <strong>示範帳號</strong>
+          <span class="demo-box__cred"
+            >帳號 <code>{{ demo.account }}</code> ／ 密碼
+            <code>{{ demo.password }}</code></span
+          >
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary text-nowrap"
+          @click="fillDemo"
+        >
+          帶入
+        </button>
+      </div>
+
       <v-form v-slot="{ errors }" @submit="submit">
         <div class="mb-3">
-          <label for="login-email" class="form-label">Email</label>
+          <label for="login-email" class="form-label">帳號或 Email</label>
           <v-field
             id="login-email"
             v-model="form.email"
             name="email"
-            type="email"
+            type="text"
             class="form-control form-control-lg"
-            rules="required|email"
-            autocomplete="email"
+            rules="required"
+            autocomplete="username"
             :class="{ 'is-invalid': errors.email }"
-            :label="'Email'"
+            :label="'帳號或 Email'"
           />
           <error-message name="email" class="invalid-feedback" />
         </div>
@@ -82,12 +99,13 @@
 </template>
 
 <script>
-import memberAuth, { IS_DEMO } from '@/methods/memberAuth'
+import memberAuth, { IS_DEMO, DEMO_ACCOUNT } from '@/methods/memberAuth'
 
 export default {
   data() {
     return {
       isDemo: IS_DEMO,
+      demo: DEMO_ACCOUNT,
       form: { email: '', password: '' },
       showPassword: false,
       loading: false,
@@ -95,6 +113,11 @@ export default {
     }
   },
   methods: {
+    fillDemo() {
+      this.form.email = DEMO_ACCOUNT.account
+      this.form.password = DEMO_ACCOUNT.password
+      this.error = ''
+    },
     async submit() {
       this.loading = true
       this.error = ''
@@ -118,4 +141,27 @@ export default {
 
 <style scoped lang="scss">
 @import './auth';
+
+.demo-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ft-space-3);
+  margin-bottom: var(--ft-space-4);
+  padding: var(--ft-space-3) var(--ft-space-4);
+  border: 1px dashed var(--ft-green);
+  border-radius: var(--ft-radius);
+  background: var(--ft-green-soft);
+  font-size: 0.875rem;
+}
+.demo-box__cred {
+  display: block;
+  margin-top: 2px;
+
+  code {
+    color: var(--ft-green-dark);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+}
 </style>
