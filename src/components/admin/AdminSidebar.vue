@@ -2,7 +2,7 @@
   <nav class="side" aria-label="後台選單">
     <router-link to="/dashboard" class="side__brand">
       <i class="bi bi-cup-hot-fill" aria-hidden="true"></i>
-      <span>FOX TEA <small>管理後台</small></span>
+      <span>霧泊茶間 <small>管理後台</small></span>
     </router-link>
 
     <ul class="side__menu">

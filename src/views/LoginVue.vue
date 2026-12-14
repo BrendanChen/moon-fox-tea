@@ -2,7 +2,7 @@
   <main class="admin-login">
     <div class="card-login">
       <router-link to="/" class="brand">
-        <i class="bi bi-cup-hot-fill" aria-hidden="true"></i> FOX TEA
+        <i class="bi bi-cup-hot-fill" aria-hidden="true"></i> 霧泊茶間
       </router-link>
       <h1 class="title">管理後台登入</h1>
 

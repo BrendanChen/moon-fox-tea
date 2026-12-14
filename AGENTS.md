@@ -1,8 +1,8 @@
-# FOX TEA 前端
+# 霧泊茶間 前端
 
 若工作區有 `../AI/AGENTS.md`，先讀取個人合作規範。
 
-FOX TEA 是茶飲電商網站，使用 Vue 3（Options API）、Vue CLI 5、Bootstrap 5 與 SCSS。後端是課程提供的 API（`.env` 的 `VUE_APP_API`、`VUE_APP_PATH`），本專案只有前端，部署到 GitHub Pages。
+霧泊茶間 是茶飲電商網站，使用 Vue 3（Options API）、Vue CLI 5、Bootstrap 5 與 SCSS。後端是課程提供的 API（`.env` 的 `VUE_APP_API`、`VUE_APP_PATH`），本專案只有前端，部署到 GitHub Pages。
 
 回覆、介面文字與程式註解使用繁體中文。
 

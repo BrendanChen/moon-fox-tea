@@ -10,11 +10,11 @@
         loading="lazy"
       />
       <div class="story__text">
-        <p class="eyebrow">ABOUT FOX TEA</p>
-        <h1 id="about-title">關於 FOX TEA</h1>
+        <p class="eyebrow">品牌故事</p>
+        <h1 id="about-title">關於霧泊茶間</h1>
         <!-- 以下是示意文字，請改成你自己的品牌故事 -->
         <p>
-          FOX TEA 相信，一杯好茶不需要繁複的儀式。我們走訪台灣各地茶區，
+          霧泊茶間 相信，一杯好茶不需要繁複的儀式。我們走訪台灣各地茶區，
           挑選紅茶、烏龍與綠茶，讓你在家也能輕鬆泡出好味道。
         </p>
         <p>

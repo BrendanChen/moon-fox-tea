@@ -14,7 +14,7 @@
       <div class="cols">
         <div>
           <p class="brand">
-            <i class="bi bi-cup-hot-fill" aria-hidden="true"></i> FOX TEA
+            <i class="bi bi-cup-hot-fill" aria-hidden="true"></i> 霧泊茶間
           </p>
           <p class="muted">精選台灣好茶，從產地直送到你的茶杯。</p>
         </div>
@@ -22,7 +22,7 @@
           <h2>購物說明</h2>
           <router-link to="/faq">常見問題</router-link>
           <router-link to="/faq">運送與退換貨</router-link>
-          <router-link to="/about">關於 FOX TEA</router-link>
+          <router-link to="/about">關於霧泊茶間</router-link>
         </nav>
         <nav aria-label="逛逛">
           <h2>逛逛</h2>
@@ -32,7 +32,7 @@
         </nav>
       </div>
 
-      <p class="copy">© {{ year }} FOX TEA. All rights reserved.</p>
+      <p class="copy">© {{ year }} 霧泊茶間. All rights reserved.</p>
     </div>
   </footer>
 </template>

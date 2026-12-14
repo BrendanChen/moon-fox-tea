@@ -4,7 +4,7 @@
     <div class="topbar d-none d-lg-block">
       <div class="ft-container topbar__inner">
         <nav class="topbar__links" aria-label="輔助連結">
-          <router-link to="/about">關於 FOX TEA</router-link>
+          <router-link to="/about">關於霧泊茶間</router-link>
           <router-link to="/faq">常見問題</router-link>
         </nav>
         <nav class="topbar__links" aria-label="帳號">
@@ -31,9 +31,9 @@
     <!-- 主列：Logo、搜尋、購物車 -->
     <div class="mainbar">
       <div class="ft-container mainbar__inner">
-        <router-link to="/" class="brand" aria-label="FOX TEA 首頁">
+        <router-link to="/" class="brand" aria-label="霧泊茶間 首頁">
           <i class="bi bi-cup-hot-fill brand__icon" aria-hidden="true"></i>
-          <span class="brand__text">FOX TEA</span>
+          <span class="brand__text">霧泊茶間</span>
         </router-link>
 
         <form class="search" role="search" @submit.prevent="search">

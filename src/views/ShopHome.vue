@@ -3,7 +3,7 @@
     <!-- 主視覺 -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__text">
-        <p class="hero__eyebrow">FOX TEA 精選台灣茶</p>
+        <p class="hero__eyebrow">霧泊茶間 精選台灣茶</p>
         <h1 id="hero-title">一杯好茶，<br />讓日常慢下來</h1>
         <router-link to="/products" class="btn btn-primary btn-lg hero__cta">
           開始選購 <i class="bi bi-arrow-right" aria-hidden="true"></i>

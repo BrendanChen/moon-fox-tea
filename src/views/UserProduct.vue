@@ -363,7 +363,7 @@ export default {
           this.product = res.data.product
           this.activeImage = this.product.imageUrl
           this.status = 'done'
-          document.title = `${this.product.title}｜FOX TEA`
+          document.title = `${this.product.title}｜霧泊茶間`
         })
         .catch(() => {
           this.status = 'error'
